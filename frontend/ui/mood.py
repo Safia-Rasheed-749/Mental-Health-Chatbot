@@ -4,6 +4,7 @@ import plotly.graph_objects as go
 from db import add_mood, get_moods, log_user_activity
 from datetime import datetime, timedelta, date
 from db import get_all_user_messages
+from ui.session_expired import show_session_expired_ui
 
 MOOD_COLORS = {
     "Happy": "#4FD1C5", "Neutral": "#63B3ED", "Sad": "#7F9CF5",
@@ -21,6 +22,9 @@ def _chart_layout(fig, height=330):
     return fig
 
 def show_mood_analytics(user_id):
+    if st.session_state.get("session_expired_notice"):
+        show_session_expired_ui()
+        st.stop()
 
     # ================= ENHANCED CSS (CHAT-STYLE) =================
     st.markdown("""

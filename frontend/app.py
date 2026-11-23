@@ -213,6 +213,7 @@ from ui_pages.about import show_about_page
 from ui import dashboard, chat, mood, journal
 from ui_pages.admin import show_admin_panel
 from ui.games import show_aesthetic_game_selector
+from ui.session_expired import show_session_expired_ui
 
 # ================= PUBLIC PAGES =================
 public_pages_list = ["landing", "games", "exercises", "auth", "about"]
@@ -240,6 +241,10 @@ if st.session_state.page == "demo":
     st.stop()
 
 # ================= PUBLIC ROUTING =================
+if st.session_state.get("session_expired_notice"):
+    show_session_expired_ui()
+    st.stop()
+
 if st.session_state.user is None:
 
     st.markdown("""

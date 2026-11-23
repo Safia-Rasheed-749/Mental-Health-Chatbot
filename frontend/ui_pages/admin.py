@@ -5,8 +5,13 @@ import requests
 from db import get_all_users, get_messages_by_user, get_moods_by_user, get_journals_by_user,get_last_activity_with_details, get_user_activity_log
 from layout_utils import apply_clean_layout
 from datetime import datetime
+from ui.session_expired import show_session_expired_ui
 
 def show_admin_panel():
+    if st.session_state.get("session_expired_notice"):
+        show_session_expired_ui()
+        st.stop()
+
     apply_clean_layout(hide_header_completely=False)
 
     st.markdown("""

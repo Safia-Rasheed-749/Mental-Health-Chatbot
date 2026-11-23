@@ -3,6 +3,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from datetime import datetime, timedelta
 from db import get_messages_by_user, get_moods_by_user, get_journals_by_user
+from ui.session_expired import show_session_expired_ui
 
 
 def _as_datetime(value):
@@ -18,6 +19,10 @@ def _as_datetime(value):
 
 
 def show_dashboard():
+    if st.session_state.get("session_expired_notice"):
+        show_session_expired_ui()
+        st.stop()
+
     # Ensure top of dashboard is visible after sign-in (scroll containers differ from public pages)
     components.html(
         """

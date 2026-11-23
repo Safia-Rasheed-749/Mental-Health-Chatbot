@@ -29,7 +29,7 @@ class Settings:
     db_pool_max: int = int(os.getenv("DB_POOL_MAX", "10"))
     jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", "")
     jwt_algorithm: str = "HS256"
-    token_expire_minutes: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "10080"))
+    token_expire_minutes: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
     allow_legacy_sha256: bool = _bool("ALLOW_LEGACY_SHA256", True)
     bcrypt_rounds: int = int(os.getenv("BCRYPT_ROUNDS", "12"))
     smtp_server: str = os.getenv("SMTP_SERVER", "smtp.gmail.com")

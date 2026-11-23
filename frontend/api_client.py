@@ -41,6 +41,13 @@ def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"} if token else {}
 
 
+def handle_session_expiry() -> None:
+    """Clear expired token and flag the current page to show expiry UI."""
+    for key in ("access_token", "auth_token", "user_id", "user"):
+        st.session_state.pop(key, None)
+    st.session_state["session_expired_notice"] = True
+
+
 def request(method: str, path: str, **kwargs: Any) -> Any:
     headers = dict(kwargs.pop("headers", {}) or {})
     headers.update(_headers())  # verified backend auth comes from saved login token
@@ -58,8 +65,8 @@ def request(method: str, path: str, **kwargs: Any) -> Any:
             "Start the FastAPI server and try again."
         ) from exc
     if response.status_code == 401:
-        st.session_state.pop("access_token", None)
-        st.session_state.pop("auth_token", None)
+        handle_session_expiry()
+        st.rerun()
     response.raise_for_status()
     return response.json() if response.content else None
 

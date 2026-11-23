@@ -4,6 +4,7 @@ from datetime import datetime, date, timedelta
 from db import get_all_user_messages, get_messages_by_conversation
 from layout_utils import apply_clean_layout
 import json
+from ui.session_expired import show_session_expired_ui
 
 # ================= SESSION UTILITIES =================
 def generate_session_title(messages):
@@ -64,6 +65,10 @@ def export_conversation(messages):
     return json.dumps(export_data, indent=4)
 
 def show_history(user_id):
+    if st.session_state.get("session_expired_notice"):
+        show_session_expired_ui()
+        st.stop()
+
     apply_clean_layout(hide_header_completely=False)
 
     # ================= STYLES =================

@@ -36,6 +36,7 @@ import base64
 
 # Import custom React component
 from components.sticky_chat import sticky_chat_bar
+from ui.session_expired import show_session_expired_ui
 
 # ---------------- SESSION ----------------
 if "chat_history" not in st.session_state:
@@ -148,6 +149,11 @@ def generate_response_from_backend(message: str, history: list = None) -> dict:
             "severity": None,
         }
     except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 401:
+            from api_client import handle_session_expiry
+            handle_session_expiry()
+            st.rerun()
+            return {"response": "", "crisis": False, "severity": None}
         try:
             detail = exc.response.json().get("detail", "Chat request failed")
         except (ValueError, requests.exceptions.JSONDecodeError):
@@ -211,6 +217,10 @@ def _show_exercise_recommendation(data: dict, key_suffix: str = "live", containe
                 st.rerun()
 # ---------------- CHAT ----------------
 def show_chat(user_id):
+    if st.session_state.get("session_expired_notice"):
+        show_session_expired_ui()
+        st.stop()
+
     apply_clean_layout(hide_header_completely=False)
 
     st.markdown("""

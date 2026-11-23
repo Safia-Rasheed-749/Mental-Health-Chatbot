@@ -5,6 +5,7 @@ from datetime import date, datetime, time
 from layout_utils import apply_clean_layout
 import html
 import json
+from ui.session_expired import show_session_expired_ui
 
 
 def _serialize_entry(title, mood, entry_date, entry_time, content):
@@ -34,6 +35,10 @@ def _parse_entry(value):
     return {"title": title, "mood": "Not tagged", "created_at": created_at, "content": content}
 
 def show_journal(user_id):
+    if st.session_state.get("session_expired_notice"):
+        show_session_expired_ui()
+        st.stop()
+
     apply_clean_layout(hide_header_completely=False)
 
     # Clear widget values at the beginning of the rerun, before Streamlit
