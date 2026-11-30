@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 import pandas as pd
+from pathlib import Path
 
-df = pd.read_csv("datasets/counsel_chat/raw/train.csv")
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+DATASET_PATH = BACKEND_DIR / "datasets" / "counsel_chat" / "raw" / "train.csv"
+df = pd.read_csv(DATASET_PATH)
 
 print("=" * 60)
 print("Counsel Chat Dataset")

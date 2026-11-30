@@ -4,15 +4,15 @@
 
 These models are used by the live FastAPI `/chat` and `/predict` routes:
 
-- DAIR-AI RoBERTa emotion classifier
+- DAIR-AI DistilBERT emotion classifier
 - Stress RoBERTa classifier
 - Depression RoBERTa classifier
 
 ## Emotion model selection
 
-DAIR-AI RoBERTa is the retained emotion classifier. The MELD and GoEmotions
-experiments and their associated assets have been removed from this project at
-the user's request.
+DAIR-AI DistilBERT is the retained emotion classifier, selected by validation
+Macro-F1 in the three-model comparison. The MELD and GoEmotions experiments are
+not part of the production inference pipeline.
 
 ## Depression model selection
 

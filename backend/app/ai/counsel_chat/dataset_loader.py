@@ -16,7 +16,10 @@ Author : Shamsa Akram
 
 from datasets import load_dataset
 import pandas as pd
-import os
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+RAW_DATASET_PATH = BACKEND_DIR / "datasets" / "counsel_chat" / "raw"
 
 # Load dataset
 dataset = load_dataset("nbertagnolli/counsel-chat")
@@ -24,11 +27,11 @@ dataset = load_dataset("nbertagnolli/counsel-chat")
 train = dataset["train"].to_pandas()
 
 # Create folders
-os.makedirs("datasets/counsel_chat/raw", exist_ok=True)
+RAW_DATASET_PATH.mkdir(parents=True, exist_ok=True)
 
 # Save CSV
 train.to_csv(
-    "datasets/counsel_chat/raw/train.csv",
+    RAW_DATASET_PATH / "train.csv",
     index=False
 )
 

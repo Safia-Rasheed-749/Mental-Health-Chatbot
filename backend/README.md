@@ -88,6 +88,11 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
+For local chat, set `CHAT_PRELOAD_MODELS=1` before starting the backend so the
+embedding, retrieval, and LLM stack loads before the first chat request. The
+repository's `start_backend.bat` enables this automatically. Startup can take a
+few minutes on CPU; wait for the “Chat models are ready” message before using chat.
+
 Backend
 
 ```

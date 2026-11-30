@@ -13,6 +13,7 @@ pass any HuggingFace sentence-transformer identifier.
 =========================================================
 """
 
+from app.ai.hf_cache import CACHE_ROOT
 from langchain_huggingface import HuggingFaceEmbeddings
 
 # -------------------------------------------------------
@@ -58,9 +59,14 @@ def get_embedding_model(
     if encode_kwargs is None:
         encode_kwargs = DEFAULT_ENCODE_KWARGS
 
+    model_kwargs = dict(kwargs.pop("model_kwargs", None) or {})
+    model_kwargs.setdefault("local_files_only", True)
+    kwargs.setdefault("cache_folder", str(CACHE_ROOT / "hub"))
+
     return HuggingFaceEmbeddings(
         model_name=model_name,
         encode_kwargs=encode_kwargs,
+        model_kwargs=model_kwargs,
         **kwargs,
     )
 

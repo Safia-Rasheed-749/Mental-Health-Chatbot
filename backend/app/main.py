@@ -7,6 +7,11 @@ Project : AI Mental Health Chatbot (FYP)
 """
 
 from contextlib import asynccontextmanager
+import asyncio
+import importlib
+import logging
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,6 +25,19 @@ from app.database.connection import init_pool, close_pool
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_pool()
+    if os.getenv("CHAT_PRELOAD_MODELS", "").lower() in {"1", "true", "yes"}:
+        print("Preloading chat models; first startup may take a few minutes.", flush=True)
+        try:
+            await asyncio.to_thread(
+                importlib.import_module,
+                "app.services.rag_chat_service",
+            )
+        except Exception:
+            logging.getLogger(__name__).exception(
+                "Chat model preload failed; chat will retry initialization on request."
+            )
+        else:
+            print("Chat models are ready.", flush=True)
     yield
     close_pool()
 

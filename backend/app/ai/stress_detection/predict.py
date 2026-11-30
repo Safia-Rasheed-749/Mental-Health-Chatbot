@@ -6,7 +6,7 @@ Project : AI Mental Health Chatbot (FYP)
 
 Purpose
 -------
-1. Load trained RoBERTa Stress model
+1. Load trained DeBERTa-v3 stress model
 2. Load tokenizer
 3. Predict Stress / No Stress
 4. Return prediction for FastAPI
@@ -29,7 +29,7 @@ from transformers import (
 
 BASE_DIR = Path(__file__).resolve().parents[3]
 
-# Best checkpoint according to validation accuracy
+# Selected by validation Macro-F1 in the three-model comparison.
 MODEL_PATH = BASE_DIR / "models" / "stress_production_model"
 
 
@@ -50,7 +50,7 @@ tokenizer = AutoTokenizer.from_pretrained(
 # Load Model
 # =====================================================
 
-print("Loading Stress RoBERTa Model...")
+print("Loading Stress DeBERTa-v3 Model...")
 
 model = AutoModelForSequenceClassification.from_pretrained(
     str(MODEL_PATH),

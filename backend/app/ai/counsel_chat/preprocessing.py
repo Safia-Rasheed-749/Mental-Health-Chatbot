@@ -16,13 +16,17 @@ Author : Shamsa Akram
 =========================================================
 """
 
-import pandas as pd
+from pathlib import Path
 import re
+import pandas as pd
+
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+DATASET_DIR = BACKEND_DIR / "datasets" / "counsel_chat"
+RAW_DATASET_PATH = DATASET_DIR / "raw" / "train.csv"
+PROCESSED_DATASET_PATH = DATASET_DIR / "processed" / "train_processed.csv"
 
 # Load Dataset
-df = pd.read_csv(
-    "datasets/counsel_chat/raw/train.csv"
-)
+df = pd.read_csv(RAW_DATASET_PATH)
 
 # -----------------------------------------------------
 # Remove Missing Values
@@ -70,10 +74,8 @@ df["answerText"] = df["answerText"].apply(clean_text)
 # Save Processed Dataset
 # -----------------------------------------------------
 
-df.to_csv(
-    "datasets/counsel_chat/processed/train_processed.csv",
-    index=False
-)
+PROCESSED_DATASET_PATH.parent.mkdir(parents=True, exist_ok=True)
+df.to_csv(PROCESSED_DATASET_PATH, index=False)
 
 print("="*50)
 print("Counsel Chat Preprocessing Completed")
@@ -83,4 +85,4 @@ print("\nProcessed Samples :", len(df))
 
 print("\nSaved Successfully")
 
-print("\ndatasets/counsel_chat/processed/train_processed.csv")
+print(f"\n{PROCESSED_DATASET_PATH}")
