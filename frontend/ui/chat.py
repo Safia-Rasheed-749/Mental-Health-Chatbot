@@ -27,12 +27,11 @@ import streamlit as st
 import streamlit.components.v1 as components
 import tempfile
 import speech_recognition as sr
-from gtts import gTTS
+import pyttsx3
 from db import add_message, create_conversation, get_messages_by_conversation, log_user_activity
 # from utils.ai_engine import generate_response
 from layout_utils import apply_clean_layout
 import time
-import base64
 
 # Import custom React component
 from components.sticky_chat import sticky_chat_bar
@@ -52,25 +51,31 @@ if "voice_processed_key" not in st.session_state:
     st.session_state["voice_processed_key"] = None
 
 # ---------------- SPEAK WITH AUTO-PLAY ----------------
-def speak_and_auto_play(text):
-    """Convert text to speech and auto-play using HTML5 audio"""
-    tts = gTTS(text=text, lang="en")
-    audio_path = tempfile.NamedTemporaryFile(delete=False, suffix=".mp3").name
-    tts.save(audio_path)
-    
-    # Read audio file and convert to base64 for embedding
-    with open(audio_path, "rb") as f:
-        audio_bytes = f.read()
-        audio_base64 = base64.b64encode(audio_bytes).decode()
-    
-    # Store in session for auto-play
-    st.session_state["auto_play_audio"] = audio_base64
-    
-    # Cleanup
+def speak_and_auto_play(text, message_index, conversation_id):
+    """Generate a local WAV response for the voice-chat audio player."""
+    fd, wav_path = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+    engine = None
     try:
-        os.unlink(audio_path)
-    except:
-        pass
+        engine = pyttsx3.init()
+        engine.save_to_file(text, wav_path)
+        engine.runAndWait()
+        with open(wav_path, "rb") as audio_file:
+            audio_bytes = audio_file.read()
+        if not audio_bytes:
+            raise RuntimeError("The local speech engine produced no audio.")
+    finally:
+        try:
+            if engine is not None:
+                engine.stop()
+        finally:
+            if os.path.exists(wav_path):
+                os.unlink(wav_path)
+
+    st.session_state["_voice_response_audio"] = audio_bytes
+    st.session_state["_voice_response_audio_conversation_id"] = conversation_id
+    st.session_state["_voice_response_audio_message_index"] = message_index
+    st.session_state["_voice_response_audio_autoplay_pending"] = True
 
 # ── Multi-turn conversation memory helpers ──────────────────────────────────
 # build_history_for_api() converts st.session_state["chat_history"] (list of
@@ -563,8 +568,6 @@ def show_chat(user_id):
     }
 
     /* ── AUDIO ── */
-    audio { display: none !important; }
-
     /* ── SCROLLBAR ── */
     ::-webkit-scrollbar { width: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -613,19 +616,9 @@ def show_chat(user_id):
 
     </style>
     """, unsafe_allow_html=True)
-    # Auto-play audio using JavaScript (hidden)
-    if "auto_play_audio" in st.session_state:
-        audio_base64 = st.session_state["auto_play_audio"]
-        st.markdown(f"""
-        <audio autoplay style="display:none;">
-            <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mpeg">
-        </audio>
-        <script>
-            // Force autoplay
-            document.querySelector('audio').play();
-        </script>
-        """, unsafe_allow_html=True)
-        del st.session_state["auto_play_audio"]
+    voice_generation_error = st.session_state.pop("voice_generation_error", None)
+    if voice_generation_error:
+        st.error(f"Could not generate the spoken response: {voice_generation_error}")
 
     # ---------------- CONVERSATION ----------------
     # Don't create conversation until user sends first message
@@ -698,6 +691,22 @@ def show_chat(user_id):
                         </div>
                     </div>
                     """, unsafe_allow_html=True)
+                    voice_response_audio = st.session_state.get("_voice_response_audio")
+                    if (
+                        voice_response_audio is not None
+                        and st.session_state.get("_voice_response_audio_conversation_id") == cid
+                        and st.session_state.get("_voice_response_audio_message_index") == idx
+                    ):
+                        autoplay = st.session_state.get(
+                            "_voice_response_audio_autoplay_pending", False
+                        )
+                        st.audio(
+                            voice_response_audio,
+                            format="audio/wav",
+                            autoplay=autoplay,
+                        )
+                        if autoplay:
+                            st.session_state["_voice_response_audio_autoplay_pending"] = False
                     insight = st.session_state.get("_insight_metadata", {}).get(idx)
                     if insight and not (crisis_meta and crisis_meta.get("crisis")):
                         _show_exercise_recommendation(insight, key_suffix=f"history_{idx}")
@@ -809,9 +818,9 @@ def show_chat(user_id):
 
         if pending_type == "voice":
             try:
-                speak_and_auto_play(response)
+                speak_and_auto_play(response, message_index, cid)
             except Exception as e:
-                print(f"Voice playback error: {e}")
+                st.session_state["voice_generation_error"] = str(e)
 
         st.session_state["component_key_timestamp"] = time.time()
         st.rerun()
@@ -871,7 +880,10 @@ def show_chat(user_id):
         st.session_state["component_key_timestamp"] = time.time()
     
     component_key = f"chat_input_{cid if cid else 'new'}_{st.session_state['component_key_timestamp']}"
-    component_input = sticky_chat_bar(key=component_key)
+    component_input = sticky_chat_bar(
+        key=component_key,
+        initial_text=st.session_state.get("voice_transcript", "")
+    )
     user_input = quick_input or component_input
 
     # ================= HANDLE INPUT FROM REACT COMPONENT =================
@@ -891,8 +903,9 @@ def show_chat(user_id):
             st.session_state["_crisis_metadata"] = {}  # reset on new conversation
 
         # ===== TEXT MESSAGE =====
-        if user_input["type"] == "text":
+        if user_input["type"] in ("text", "voice"):
             text = user_input["data"]
+            st.session_state["voice_transcript"] = ""
 
             st.session_state["chat_history"].append(("user", text))
             add_message(user_id, "user", text, cid)
@@ -904,45 +917,63 @@ def show_chat(user_id):
 
             # Reset component key NOW so Phase 2a gets a blank input field
             st.session_state["component_key_timestamp"] = time.time()
-            st.session_state["_ai_thinking"] = {"type": "text", "text": text}
+            st.session_state["_ai_thinking"] = {
+                "type": user_input["type"],
+                "text": text,
+            }
             st.rerun()
 
         # ===== AUDIO MESSAGE =====
         elif user_input["type"] == "audio":
             audio_bytes = bytes(user_input["data"])
-            recognizer = sr.Recognizer()
+            webm_path = None
+            wav_path = None
+
             try:
-                with tempfile.NamedTemporaryFile(delete=False, suffix=".webm") as tmp:
+                if not audio_bytes:
+                    raise ValueError("The recording is empty.")
+
+                recognizer = sr.Recognizer()
+
+                with tempfile.NamedTemporaryFile(
+                    delete=False, suffix=".webm"
+                ) as tmp:
                     tmp.write(audio_bytes)
                     webm_path = tmp.name
 
                 wav_path = webm_path.replace(".webm", ".wav")
-                audio_segment = AudioSegment.from_file(webm_path, format="webm")
+
+                audio_segment = AudioSegment.from_file(webm_path)
                 audio_segment.export(wav_path, format="wav")
 
                 with sr.AudioFile(wav_path) as source:
-                    recognizer.adjust_for_ambient_noise(source, duration=0.5)
                     audio_data = recognizer.record(source)
-                    voice_text = recognizer.recognize_google(audio_data)
+
+                voice_text = recognizer.recognize_google(
+                    audio_data,
+                    language="en-US"
+                )
 
                 if voice_text.strip():
-                    st.session_state["chat_history"].append(("user", voice_text))
-                    add_message(user_id, "user", voice_text, cid)
-
-                    try:
-                        os.unlink(webm_path)
-                        os.unlink(wav_path)
-                    except:
-                        pass
-
-                    # Reset component key NOW so Phase 2a gets a blank input field
+                    # Return transcript to the React input.
+                    # Do not send it to the chatbot until the user clicks Send.
+                    st.session_state["voice_transcript"] = voice_text.strip()
                     st.session_state["component_key_timestamp"] = time.time()
-                    st.session_state["_ai_thinking"] = {"type": "voice", "text": voice_text}
                     st.rerun()
                 else:
                     st.warning("Could not recognize speech. Please try again.")
 
             except sr.UnknownValueError:
-                st.warning("Sorry, I couldn't understand that. Please speak clearly.")
+                st.warning("Speech was not clear enough to recognize. Please try again.")
+            except sr.RequestError as e:
+                st.error(f"Speech recognition service error: {e}")
             except Exception as e:
                 st.error(f"Voice error: {str(e)}")
+            finally:
+                for temp_path in (webm_path, wav_path):
+                    if temp_path and os.path.exists(temp_path):
+                        try:
+                            os.unlink(temp_path)
+                        except OSError:
+                            pass
+
