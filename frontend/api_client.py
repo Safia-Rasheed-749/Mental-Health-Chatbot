@@ -10,6 +10,12 @@ import requests
 import streamlit as st
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
+_PUBLIC_AUTH_PATHS = {
+    "/auth/login",
+    "/auth/register",
+    "/auth/forgot-password",
+    "/auth/reset-password",
+}
 
 
 class BackendUnavailableError(RuntimeError):
@@ -64,7 +70,7 @@ def request(method: str, path: str, **kwargs: Any) -> Any:
             f"The backend is not available at {API_URL}. "
             "Start the FastAPI server and try again."
         ) from exc
-    if response.status_code == 401:
+    if response.status_code == 401 and path not in _PUBLIC_AUTH_PATHS:
         handle_session_expiry()
         st.rerun()
     response.raise_for_status()

@@ -17,10 +17,10 @@ from langchain_ollama import ChatOllama
 # Defaults
 # -------------------------------------------------------
 
-DEFAULT_MODEL_NAME  = "llama3.2:1b"
+DEFAULT_MODEL_NAME  = "llama3.2:3b"
 DEFAULT_TEMPERATURE = 0.2   # lower = more consistent wording
-DEFAULT_NUM_PREDICT = 256   # allow the prompt's full, focused responses to finish
-DEFAULT_NUM_CTX     = 2048  # context window
+DEFAULT_NUM_PREDICT = -1    # let Ollama stop naturally instead of cutting off at a token cap
+DEFAULT_NUM_CTX     = 4096  # leave room for retrieved context and longer replies
 
 
 # =======================================================
@@ -40,7 +40,7 @@ def get_llm(
     Args:
         model_name:   Ollama model installed locally.
         temperature:  Randomness of output (lower = more consistent).
-        num_predict:  Max tokens to generate.
+        num_predict:  Max tokens to generate; -1 lets Ollama stop naturally.
         num_ctx:      Context window fed to Ollama.
         **kwargs:     Additional ChatOllama parameters.
 
