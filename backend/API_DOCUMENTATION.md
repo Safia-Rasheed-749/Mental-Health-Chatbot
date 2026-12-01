@@ -1,115 +1,206 @@
-# AI Mental Health Chatbot Backend API Documentation
+# MindCare AI Backend API
 
-## Base URL
+Base URL: `http://127.0.0.1:8000`
 
+Start the backend from the `backend` directory:
+
+```powershell
+uvicorn app.main:app --reload
 ```
-http://127.0.0.1:8000
+
+Interactive API documentation is provided by FastAPI at
+`http://127.0.0.1:8000/docs`; ReDoc is at `http://127.0.0.1:8000/redoc`.
+Use Swagger's **Authorize** control and enter the access token returned by
+`POST /auth/login` or `POST /auth/register` to call protected routes.
+
+## Authentication
+
+Protected endpoints require:
+
+```http
+Authorization: Bearer <access_token>
 ```
 
----
+### `POST /auth/register` — public
 
-# API Endpoints
-
-## 1. Home Endpoint
-
-### GET /
-
-### Description
-
-Checks whether the backend server is running.
-
-### Response
+Request:
 
 ```json
 {
-  "message": "AI Mental Health Chatbot Backend Running Successfully!"
+  "username": "Alex",
+  "email": "alex@example.com",
+  "password": "at-least-8-characters"
 }
 ```
 
----
+Creates an account and returns the user fields plus `access_token`. Passwords
+must contain at least eight characters. A duplicate email returns `409`. The
+backend route itself does not verify a signup email code.
 
-## 2. Predict Mental Health Analysis
+### `POST /auth/login` — public
 
-### POST /predict
-
-### Description
-
-Analyzes the user's text and predicts:
-
-- Emotion
-- Stress
-- Depression
-
-### Request Body
+Request:
 
 ```json
 {
-  "text": "I feel very lonely and sad. I have lost interest in everything and I feel stressed."
+  "email": "alex@example.com",
+  "password": "at-least-8-characters"
 }
 ```
 
-### Successful Response (200)
+Returns the user fields and a JWT access token. Invalid credentials return `401`.
+
+### `POST /auth/forgot-password` — public
+
+Request: `{"email": "alex@example.com"}`. Creates a time-limited reset code and
+sends it using backend SMTP configuration.
+
+### `POST /auth/reset-password` — public
+
+Request:
 
 ```json
 {
-  "emotion": "sadness",
-  "emotion_confidence": 88.69,
+  "email": "alex@example.com",
+  "code": "123456",
+  "new_password": "a-new-password"
+}
+```
+
+The new password must have at least eight characters. Invalid or expired codes
+return `400`.
+
+### `GET /auth/me` — public placeholder
+
+Currently returns a message directing the frontend to use its authenticated
+session. It does not return the current user's details.
+
+### `GET /auth/user?email=...` — currently public
+
+Returns basic account fields (`id`, `username`, `email`, `is_admin`) for the
+matching email. This route currently has no authentication dependency.
+
+## Health and classifier routes
+
+| Method and path | Authentication | Purpose |
+| --- | --- | --- |
+| `GET /` | Public | Basic backend-running message |
+| `GET /health` | Public | Returns `{"status": "ok"}` |
+| `GET /v1/models` | Public | Compatibility/health probe; returns a fixed model-list entry |
+| `POST /predict` | Public | Runs emotion, stress, and depression classifiers |
+
+### `POST /predict`
+
+Request:
+
+```json
+{
+  "text": "I feel worried and overwhelmed."
+}
+```
+
+Response shape:
+
+```json
+{
+  "emotion": "fear",
+  "emotion_confidence": 80.0,
   "stress": "Stress",
-  "stress_confidence": 98.51,
-  "depression": "Depression",
-  "depression_confidence": 99.97
+  "stress_confidence": 80.0,
+  "depression": "No Depression",
+  "depression_confidence": 80.0
 }
 ```
 
----
+The values above illustrate the response format only. Confidence values are
+model outputs, not calibrated clinical probabilities.
 
-### Error Response (422)
+## Chat routes
 
-Occurs when the request body is invalid.
+### `POST /chat` — JWT required
 
-Example:
+Runs crisis checks, privacy redaction, text classifiers, RAG retrieval, and the
+local LLM. Optional conversation history is a list of `{role, content}` objects.
+
+Request:
 
 ```json
 {
-  "detail": [
-    {
-      "msg": "Field required"
-    }
+  "message": "I am worried about my exams.",
+  "history": [
+    {"role": "user", "content": "My exams are next week."},
+    {"role": "assistant", "content": "Which subject worries you most?"}
   ]
 }
 ```
 
----
+Normal responses include `response`, `crisis`, `severity`, and classifier labels
+and confidence fields. For crisis responses, classifier labels are `null` and
+confidence values are `0`; the LLM is bypassed.
 
-# Testing
+### `POST /demo/chat` — public
 
-Run the backend:
+Uses the shared chat pipeline without a signed-in user or personal mood/journal
+context. It accepts the same `message` and optional `history` shape. Response:
 
-```bash
-uvicorn app.main:app --reload
+```json
+{
+  "response": "A generated reply.",
+  "crisis": false,
+  "severity": null
+}
 ```
 
-Swagger UI:
+There is no backend `/voice` route. Send recognized speech as text to `/chat` or
+`/demo/chat`.
 
-```
-http://127.0.0.1:8000/docs
-```
+## User data routes — JWT required
 
----
+| Method and path | Request or result |
+| --- | --- |
+| `POST /mood` | Body `{"mood": "Happy"}`; creates a mood record |
+| `GET /mood` | Returns the signed-in user's mood records |
+| `POST /journal` | Body `{"entry": "..."}`; creates a journal entry |
+| `GET /journal` | Returns the signed-in user's journal entries |
+| `POST /activity` | Body `{"action_type": "...", "page_name": "...", "details": ""}` |
+| `POST /conversations` | Body `{"title": "New Chat"}`; title is optional |
+| `GET /conversations` | Lists the signed-in user's conversations |
+| `POST /conversations/{conversation_id}/messages` | Body `{"role": "user", "content": "..."}`; stores a message |
+| `GET /conversations/{conversation_id}/messages` | Lists messages for that conversation |
+| `GET /history/messages` | Lists the signed-in user's messages across conversations |
+| `POST /conversations/{conversation_id}/rename` | Body `{"title": "Updated title"}` |
+| `DELETE /conversations/{conversation_id}` | Deletes the signed-in user's conversation |
 
-# Current API Version
+The backend redacts common email, phone, and CNIC-like patterns before storing
+message and activity text. Redaction is best-effort, not guaranteed anonymization.
 
-Version: 1.0.0
+## Admin and user-record routes
 
----
+These routes require a valid JWT. `GET /admin/users` additionally requires the
+admin claim. The user-specific message, mood, journal, and activity routes allow
+the record owner or an administrator.
 
-# Planned Future APIs
+| Method and path | Purpose |
+| --- | --- |
+| `GET /admin/users` | Lists account summaries; admin only |
+| `GET /admin/messages?user_id={id}` | Reads a user's messages |
+| `GET /admin/moods?user_id={id}` | Reads a user's mood records |
+| `GET /admin/journals?user_id={id}` | Reads a user's journal records |
+| `GET /admin/activity?user_id={id}&limit=50` | Reads activity records; default limit is 50 |
 
-The following APIs will be implemented in upcoming development phases:
+## Common errors and operational notes
 
-- POST /chat
-- POST /voice
-- POST /journal
-- GET /mood-history
-- POST /login
-- POST /register
+- `400`: invalid reset request, password, or reset code.
+- `401`: missing, invalid, or expired JWT; or invalid login credentials.
+- `403`: the authenticated user lacks permission for the requested record.
+- `404`: requested account or conversation was not found.
+- `409`: signup email already exists.
+- `422`: request JSON does not match the required schema.
+
+The backend requires an available PostgreSQL database and the local model files.
+Chat also requires the configured local Ollama model. Set a stable
+`JWT_SECRET_KEY`; do not rely on the generated development fallback for tokens
+that need to remain valid across requests or restarts.
+
+The chat crisis guardrail is phrase-based and the classifiers are not medical
+diagnostic tools. Use the responses as wellbeing support, not clinical advice.
