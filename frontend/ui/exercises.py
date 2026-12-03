@@ -57,6 +57,9 @@ EXERCISES = {
                 "Exhale gently for 4 counts.",
                 "Pause for 4 counts, then repeat. Keep the breath comfortable.",
             ],
+            "video_url": "https://www.youtube.com/watch?v=bF_1ZiFta-E",
+            "video_title": "Square breathing visual",
+            "video_creator": "UAB Student Affairs",
         },
         {
             "id": "478-breathing",
@@ -91,6 +94,9 @@ EXERCISES = {
                 "When your attention wanders, gently bring it back.",
                 "Close by noticing one thing you need in this moment.",
             ],
+            "video_url": "https://www.youtube.com/watch?v=JaIl-R8bk8Y",
+            "video_title": "Beginner guided meditation — AI generated",
+            "video_creator": "Still Mind AI",
         },
         {
             "id": "body-scan",
@@ -106,6 +112,23 @@ EXERCISES = {
                 "If you find tension, see if a small release feels welcome.",
                 "Finish by taking one comfortable breath.",
             ],
+        },
+        {
+            "id": "gentle-yoga",
+            "icon": "◌",
+            "title": "Gentle yoga for stress",
+            "duration": "10 minutes",
+            "summary": "A beginner-friendly yoga practice to follow at your own pace.",
+            "why": "Gentle movement can be a grounding way to take a mindful break.",
+            "source": "Guided video by The Yoga Institute.",
+            "steps": [
+                "Choose a clear space and move only within a comfortable range.",
+                "Follow along at your own pace; skip any pose that does not feel right.",
+                "Stop if you feel pain, dizziness, or discomfort.",
+            ],
+            "video_url": "https://www.youtube.com/watch?v=nusf3ISodRE",
+            "video_title": "10-minute yoga for stress",
+            "video_creator": "The Yoga Institute",
         },
     ],
     "grounding": [
@@ -123,6 +146,9 @@ EXERCISES = {
                 "Listen for 3 things you can hear.",
                 "Notice 2 things you can smell and 1 thing you can taste.",
             ],
+            "video_url": "https://www.youtube.com/watch?v=30VMIEmA114",
+            "video_title": "The 5–4–3–2–1 method",
+            "video_creator": "The Partnership In Education",
         },
         {
             "id": "steady-object",
@@ -318,7 +344,11 @@ def _render_media(exercise: dict):
     has_video = os.path.exists(video_path)
     has_audio = os.path.exists(audio_path)
 
-    if has_video:
+    if exercise.get("video_url"):
+        with st.expander(f"▶  Watch video: {exercise['video_title']}", expanded=False):
+            st.video(exercise["video_url"])
+            st.caption(f"Video by {exercise['video_creator']}")
+    elif has_video:
         with st.expander("▶  Watch guided demo", expanded=False):
             try:
                 st.video(video_path)
@@ -482,6 +512,7 @@ def _render_session_summary():
         """,
         unsafe_allow_html=True,
     )
+
 
 # ---------------------------------------------------------------------------
 # PAGE

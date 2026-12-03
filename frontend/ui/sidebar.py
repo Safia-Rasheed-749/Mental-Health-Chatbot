@@ -363,15 +363,11 @@ def show_sidebar(user_id=None, current_page="Dashboard"):
     opacity: 1 !important;
 }
 
-/* ACTIVE SESSION */
-      section[data-testid="stSidebar"] .session-active div[data-testid="stButton"] button,
-      section[data-testid="stSidebar"] .session-active div[data-testid="stButton"] button p {
-      color: #4f46e5 !important;
-      font-weight: 700 !important;
-}
-    .session-active .session-title-btn .stButton button {
-        color: #4f46e5 !important;
-        font-weight: 500 !important;
+/* ACTIVE SESSION TITLE */
+    section[data-testid="stSidebar"] .session-active .session-title-btn div[data-testid="stButton"] button,
+    section[data-testid="stSidebar"] .session-active .session-title-btn div[data-testid="stButton"] button p {
+        color: #111827 !important;
+        font-weight: 700 !important;
     }
     section[data-testid="stSidebar"] div[class*="st-key-sess_"] button {
         width: 100% !important;
@@ -379,7 +375,7 @@ def show_sidebar(user_id=None, current_page="Dashboard"):
         overflow: hidden !important;
         border-radius: 9px !important;
         padding: 7px 9px !important;
-        color: #475569 !important;
+        color: #111827 !important;
         text-align: left !important;
         transition: background .16s ease, color .16s ease !important;
     }
@@ -392,12 +388,17 @@ def show_sidebar(user_id=None, current_page="Dashboard"):
     }
     section[data-testid="stSidebar"] div[class*="st-key-sess_"] button:hover {
         background: rgba(255,255,255,.78) !important;
-        color: #4338a8 !important;
+        color: #111827 !important;
     }
     section[data-testid="stSidebar"] div[class*="st-key-sess_"] button[kind="primary"] {
-        background: #e8e5ff !important;
-        border: 1px solid #d6d0ff !important;
-        color: #4f46a5 !important;
+        background: #fef2f2 !important;
+        border: 1.5px solid #dc2626 !important;
+        color: #111827 !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 8px rgba(220, 38, 38, 0.16) !important;
+    }
+    section[data-testid="stSidebar"] div[class*="st-key-sess_"] button[kind="primary"] p {
+        color: #111827 !important;
         font-weight: 700 !important;
     }
     .session-menu-btn .stButton button {
