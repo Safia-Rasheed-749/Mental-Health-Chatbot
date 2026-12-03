@@ -391,15 +391,15 @@ def show_sidebar(user_id=None, current_page="Dashboard"):
         color: #111827 !important;
     }
     section[data-testid="stSidebar"] div[class*="st-key-sess_"] button[kind="primary"] {
-        background: #fef2f2 !important;
-        border: 1.5px solid #dc2626 !important;
+        background: #fff !important;
+        border: 1.5px solid #9a7ff1   !important;
         color: #111827 !important;
         font-weight: 700 !important;
         box-shadow: 0 2px 8px rgba(220, 38, 38, 0.16) !important;
     }
     section[data-testid="stSidebar"] div[class*="st-key-sess_"] button[kind="primary"] p {
         color: #111827 !important;
-        font-weight: 700 !important;
+        font-weight: 500 !important;
     }
     .session-menu-btn .stButton button {
         color: rgba(99,102,241,0.5) !important;
